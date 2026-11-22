@@ -1,118 +1,69 @@
-# My routing rules (public repository, no node information)
+# Proxy Rules
 
-The public editing entry point for multi-device rules. Each device configures its own
-node subscription; this repository holds only rules and credential-free generation
-scripts — no nodes, subscription URLs, or keys. The two Macs can sync their full ordered
-rules over SSH. Other clients still use the public rules for their platform.
+Public Clash and Shadowrocket routing rules across macOS, Windows, iOS, and Android.
+Contains **only** rules and credential-free generation scripts — zero proxy nodes, subscription URLs, or keys.
 
-**This MacBook Pro is the authoritative source.** Rules are edited on it, and this
-repository mirrors the rules intended for public distribution. The other Mac pulls the
-full active list from the Pro. The agent workflow is in [AGENTS.md](AGENTS.md).
+> **Source of truth:** Rules are authored on the primary MacBook Pro in Clash Verge's override and mirrored here for public clients. See [AGENTS.md](AGENTS.md) for agent workflow rules.
+
+## Sync Flow
+
+```mermaid
+flowchart LR
+    A["Primary Mac (Clash Override)"] -->|"sync-mac.py --export --write"| B["proxy-rules (GitHub)"]
+    B -->|"jsDelivr CDN"| C["Windows · iPhone / iPad"]
+    A -->|"SSH (--from-peer)"| D["Secondary Mac (Global Extend Script)"]
+    B -->|"sync-mac.py (secondary fallback)"| A
+```
 
 ## Layout
 
-| Directory | Purpose | Clients |
+| Path | Purpose | Clients |
 | --- | --- | --- |
-| `clash/` | The only Clash routing rules file to edit, `rules.yaml` | Clash Verge, Clash for Windows, Android generator |
+| `clash/rules.yaml` | Canonical Clash routing rules | Clash Verge, Clash for Windows, Android generator |
 | `shadowrocket/` | Shadowrocket configuration fragment | Shadowrocket on iPhone / iPad |
-| `build-android.py` | Builds a complete configuration including nodes; the subscription URL is read from a private local file | Clash Meta for Android |
+| `build-android.py` | Merges rules with a private local subscription file | Clash Meta for Android |
 
-## How to make changes
+## Workflows
 
-Edit rules on the MacBook Pro in Clash Verge's rules override. If publishing to the
-public repo, register new local exceptions in the local exceptions file and add any
-reviewed new public rules to `clash/rules.yaml` before using the write export:
+### 1. Publish Primary Mac Changes to GitHub
+Exports the primary Mac's Clash override while stripping local-only rules (`profiles/codex-local-rules.json`) and reversing AI-node remapping:
 
 ```sh
-cd /path/to/proxy-rules
-python3 sync-mac.py --export        # report the difference first
-python3 sync-mac.py --export --write
+python3 sync-mac.py --export          # preview diff
+python3 sync-mac.py --export --write  # rewrite clash/rules.yaml
 git diff -- clash/rules.yaml
-git add -- clash/rules.yaml && git commit -m "Update rules: xxx" && git push
+git add -- clash/rules.yaml && git commit -m "Update rules" && git push
 ```
 
-Editing `clash/rules.yaml` in the repository directly also works, but then this Mac has to
-be updated from it (`sync-mac.py`, see below) — the Mac is the source of truth, so a
-repository-only change is not yet in effect anywhere.
-
-Windows and iPhone can fetch the public rule files from the URL below; after an update
-the configuration must still be re-applied in the client. The Redmi uses a complete
-configuration generated on this machine and transferred manually.
-
-```
-https://cdn.jsdelivr.net/gh/Popcornnnnnnnn/proxy-rules@main/<file path>
-```
-
-## Mirroring all rules to the other Mac
-
-Run on the receiving Mac using a saved SSH alias for the source Mac:
+### 2. Mirror Full Rules to Secondary Mac (SSH)
+Reads live + generated rules over SSH, updates the receiving Mac's Global Extend Script (`config.rules`), validates with `mihomo -t`, and reloads Clash (skips reload if unchanged):
 
 ```sh
 python3 sync-mac.py --from-peer source-mac --check
 python3 sync-mac.py --from-peer source-mac
 ```
 
-This mode reads the source's live and generated rule lists over SSH. It updates the
-rule assignment in the receiving Mac's Global Extend Script, validates the candidate,
-reloads Clash, and compares the live rule order and policies. Each Mac still uses
-its own node subscriptions and proxy groups. The command requires a trusted SSH host
-key, noninteractive login, Node.js, and a Global Extend Script that assigns
-`config.rules` on the receiving Mac. A successful run with identical rules skips
-the reload. A LaunchAgent can run the same command periodically. Edit rules for the
-pair in the source Mac's override.
-
-## Applying repository edits to this Mac (secondary)
-
-Only needed when `clash/rules.yaml` was edited in the repository instead of on the Mac:
+### 3. Apply Repo Edits Back to Primary Mac
+Use only when `clash/rules.yaml` was edited directly in Git:
 
 ```sh
-cd /path/to/proxy-rules
 git pull --ff-only
-python3 sync-mac.py --check  # validate only
-python3 sync-mac.py          # merge, back up, validate, and reload
+python3 sync-mac.py --check           # validate with mihomo -t
+python3 sync-mac.py                   # merge, back up to backups-codex, and reload
 ```
 
-The script writes the merged rules into the Clash Verge Rev rules override referenced by
-the current profile (`profiles.yaml` → that profile's `rules` item). `Script.js` is left
-alone and keeps DNS fixes only. Public rules take precedence; local exceptions live in
-Clash's `profiles/codex-local-rules.json` and are not uploaded to GitHub.
+## Public CDN & Known Differences
 
-## Publishing Mac changes to the repository (primary)
+Windows and iOS pull updates from jsDelivr (clients must re-apply config after updates):
 
-```sh
-python3 sync-mac.py --export          # report the difference only
-python3 sync-mac.py --export --write  # rewrite clash/rules.yaml from the Mac
+```text
+https://cdn.jsdelivr.net/gh/Popcornnnnnnnn/proxy-rules@main/<file-path>
 ```
 
-`--export` reads the Mac's rules override, excludes the local exceptions listed in
-`profiles/codex-local-rules.json`, reverses the AI-node remap, and compares the result with
-the repository. With `--write` it rewrites `clash/rules.yaml` in the Mac's order and keeps
-the comments attached to each rule; rules that exist only in the repository are dropped.
-Local exceptions are never published. Review the diff, commit, and push; then update the
-other devices.
-
-Before writing, `sync-mac.py` validates the merged rules with `mihomo -t`, refuses when a
-rule references a policy the running configuration does not define, backs up to Clash's
-`backups-codex`, and restores the previous files if the reload fails. The reload goes
-through the Clash controller as a configuration payload, because the privileged service
-rejects file paths outside its own directory. This command does not create a scheduled
-task, and other devices still need to be updated individually.
-
-## Current per-device differences
-
-The comparison below is of repository files; it does not establish that any device has
-updated or is using these rules:
-
-| Traffic | Clash `rules.yaml` | iPhone Shadowrocket `.conf` |
+| Traffic | Clash (`clash/rules.yaml`) | Shadowrocket (`shadowrocket.conf`) |
 | --- | --- | --- |
-| Steam API / checkout hosts | `DIRECT` | `DIRECT` |
-| Some other Steam domains | forced `PROXY` | several domains are `DIRECT` |
+| Steam API / checkout | `DIRECT` | `DIRECT` |
+| Other Steam domains | `PROXY` | Several `DIRECT` |
 | `featureassets.org` | `DIRECT` | `🤖AI美国节点` |
 
-The public repository only guarantees that each device can fetch the corresponding rule
-files; for a rule to actually take effect on a device, the configuration must be
-re-applied and verified in the client.
-
-## How to connect each device
-
-See the README in each subdirectory.
+See [clash/README.md](clash/README.md), [shadowrocket/README.md](shadowrocket/README.md), and [android/README.md](android/README.md) for client setup.
