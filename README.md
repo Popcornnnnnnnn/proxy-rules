@@ -1,5 +1,7 @@
 # Proxy Rules
 
+**English** · [简体中文](README.zh-CN.md)
+
 Public Clash and Shadowrocket routing rules across macOS, Windows, iOS, and Android.
 Contains **only** rules and credential-free generation scripts — zero proxy nodes, subscription URLs, or keys.
 
