@@ -7,6 +7,14 @@ Contains **only** rules and credential-free generation scripts — zero proxy no
 
 > **Source of truth:** Rules are authored on the primary MacBook Pro in Clash Verge's override and mirrored here for public clients. See [AGENTS.md](AGENTS.md) for agent workflow rules.
 
+## Apply or sync with your AI agent
+
+Let **Claude Code, Codex, Cursor, or any coding agent** wire up the right rule file for your platform (Clash Verge, Shadowrocket, Windows, or Android) and validate with `mihomo -t`:
+
+```text
+Inspect https://github.com/Popcornnnnnnnn/proxy-rules (including AGENTS.md and platform READMEs). Ask which device/client I am setting up (macOS Clash Verge, Windows Clash, iOS Shadowrocket, or Android Clash Meta), then apply or generate the rules safely, validate them (`mihomo -t` on Mac), and never commit or expose any proxy nodes or subscription URLs.
+```
+
 ## Sync Flow
 
 ```mermaid
@@ -24,6 +32,9 @@ flowchart LR
 | `clash/rules.yaml` | Canonical Clash routing rules | Clash Verge, Clash for Windows, Android generator |
 | `shadowrocket/` | Shadowrocket configuration fragment | Shadowrocket on iPhone / iPad |
 | `build-android.py` | Merges rules with a private local subscription file | Clash Meta for Android |
+
+<details>
+<summary><strong>Manual sync workflows &amp; commands (for agents or manual setup)</strong></summary>
 
 ## Workflows
 
@@ -53,6 +64,8 @@ git pull --ff-only
 python3 sync-mac.py --check           # validate with mihomo -t
 python3 sync-mac.py                   # merge, back up to backups-codex, and reload
 ```
+
+</details>
 
 ## Public CDN & Known Differences
 

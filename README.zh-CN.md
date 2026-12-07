@@ -7,6 +7,14 @@
 
 > **事实来源：** 规则在主 MacBook Pro 的 Clash Verge 覆写中维护，并同步至此仓库供各客户端拉取。智能体工作流规范详见 [AGENTS.md](AGENTS.md)。
 
+## 让 AI Agent 帮你配置或同步
+
+直接把下面这段话发给 **Claude Code、Codex、Cursor 或任意编程 Agent**，让它按你的设备/客户端（Clash Verge、Shadowrocket、Windows 或 Android）安全套用并校验规则：
+
+```text
+查看 https://github.com/Popcornnnnnnnn/proxy-rules（含 AGENTS.md 与各平台说明）。先问我要配置哪台设备或客户端（macOS Clash Verge、Windows Clash、iOS Shadowrocket 或 Android Clash Meta），然后安全应用或生成规则并完成校验（Mac 上用 `mihomo -t`），确保绝不提交或暴露任何节点与订阅链接。
+```
+
 ## 同步流向
 
 ```mermaid
@@ -24,6 +32,9 @@ flowchart LR
 | `clash/rules.yaml` | 规范的 Clash 分流规则 | Clash Verge、Clash for Windows、Android 生成器 |
 | `shadowrocket/` | Shadowrocket 配置片段 | iPhone / iPad 上的 Shadowrocket |
 | `build-android.py` | 将规则与本地私有订阅文件合并 | Android 上的 Clash Meta |
+
+<details>
+<summary><strong>手动同步工作流与命令（供 Agent 或手动排查参考）</strong></summary>
 
 ## 工作流
 
@@ -53,6 +64,8 @@ git pull --ff-only
 python3 sync-mac.py --check           # 使用 mihomo -t 校验
 python3 sync-mac.py                   # 合并、备份至 backups-codex 并重载
 ```
+
+</details>
 
 ## 公共 CDN 与已知差异
 
